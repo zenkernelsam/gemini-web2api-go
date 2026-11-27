@@ -298,6 +298,9 @@ func applyEffortOverride(req map[string]interface{}, mc *ModelConfig) {
 	case "high", "xhigh":
 		mc.ThinkWire = thinkingExtended
 	}
+	if effort != "" {
+		logf("[effort] client=%q -> inner[80]=%d (model=%s)", effort, mc.thinkWire(), mc.Upstream)
+	}
 }
 
 // StreamResult holds raw body + per-request proxy + timing info.
