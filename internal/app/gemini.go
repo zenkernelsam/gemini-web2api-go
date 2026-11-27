@@ -274,6 +274,32 @@ func resolveModel(modelName string) (string, ModelConfig, error) {
 	return modelName, mc, nil
 }
 
+// applyEffortOverride 把客户端声明的思考档位落到 inner[80]（模型自带的档位作为默认）。
+// 网页 UI 三档抓包实测（2026-11-27，4 Neon，processSession）：low=1、medium=4、high=2。
+// 客户端可能用 OpenAI 的 reasoning.effort，也可能用 chat 的 reasoning_effort；
+// 两者都没给时不动，沿用模型定义（-thinking → 2，否则 1）。
+func applyEffortOverride(req map[string]interface{}, mc *ModelConfig) {
+	effort := ""
+	if r, ok := req["reasoning"].(map[string]interface{}); ok {
+		effort, _ = r["effort"].(string)
+	}
+	if effort == "" {
+		effort, _ = req["reasoning_effort"].(string)
+	}
+	switch strings.ToLower(strings.TrimSpace(effort)) {
+	case "minimal", "low":
+		mc.ThinkWire = thinkingNormal
+	case "medium":
+		// 中档（inner[80]=4）只在 4 系（Neon=3 / Carbon=8）上拍包见过；
+		// Flash 系没验过，别把 4 塞进去。
+		if mc.Mode == 3 || mc.Mode == 8 {
+			mc.ThinkWire = thinkingMedium
+		}
+	case "high", "xhigh":
+		mc.ThinkWire = thinkingExtended
+	}
+}
+
 // StreamResult holds raw body + per-request proxy + timing info.
 type StreamResult struct {
 	// Emitted 是流式模式下已经通过 onDelta 发出去的文本；非流式为空。
