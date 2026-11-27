@@ -766,11 +766,15 @@ func streamGenerateOnce(prompt, latest string, mc ModelConfig, pending []pending
 		inner[96] = 1
 		inner[98] = 1
 	}
-	// 4 Neon（Mode=3）走新协议（processSession）时，浏览器还会带这几档槽位。
-	// 2026-11-27 抓包实测（chat 模式 + 4 Neon，新协议）：
-	//   1.8.5.1.{7,50,69,84,92,99}  →  0-based inner[6]/[49]/[68]/[83]/[91]/[98]
-	// 不补的话上游会回“开场白/无内容”（HTTP 200 但正文是
-	// "I can help you with a wide variety of tasks…"）。
+	// 4 Neon（Mode=3）要在新协议（processSession）下能用工具，必须带 inner[49]=40：
+	// 它是浏览器 task/agent 模式相对 chat 多出来的关键标记（2026-11-27 同 prompt 的
+	// chat/task 两份 HAR 逐字段 diff，只差 inner[49]=40 与 inner[83]=1）。
+	// A/B 实测（同一条强制调工具的 prompt）：
+	//   49+83 → tool_calls=1（14.6s/24.2s 两次成功）
+	//   49    → tool_calls=1（56s）
+	//   83    → tool_calls=0（模型自述“没有 run_command 工具”）
+	//   none  → 超时 / 开场白
+	// 所以 49 是必要条件；83 跟随浏览器 task 形态一并保留。
 	// 只在新协议下补，老协议保持原样（老协议目前正常，只是慢）。
 	if rtCfg().WebChannel && mc.Mode == 3 {
 		inner[6] = []interface{}{1}
