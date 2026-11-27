@@ -766,6 +766,20 @@ func streamGenerateOnce(prompt, latest string, mc ModelConfig, pending []pending
 		inner[96] = 1
 		inner[98] = 1
 	}
+	// 4 Neon（Mode=3）走新协议（processSession）时，浏览器还会带这几档槽位。
+	// 2026-11-27 抓包实测（chat 模式 + 4 Neon，新协议）：
+	//   1.8.5.1.{7,50,69,84,92,99}  →  0-based inner[6]/[49]/[68]/[83]/[91]/[98]
+	// 不补的话上游会回“开场白/无内容”（HTTP 200 但正文是
+	// "I can help you with a wide variety of tasks…"）。
+	// 只在新协议下补，老协议保持原样（老协议目前正常，只是慢）。
+	if rtCfg().WebChannel && mc.Mode == 3 {
+		inner[6] = []interface{}{1}
+		inner[49] = 40
+		inner[68] = 2
+		inner[83] = 1
+		inner[91] = 1
+		inner[98] = 1
+	}
 	// 媒体工具开关。填了服务端就换后端模型出图/出乐（响应里带产物引用，字节要另取）。
 	if mc.Tool > 0 {
 		inner[49] = mc.Tool
