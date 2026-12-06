@@ -1158,7 +1158,12 @@ func streamGenerateOnce(prompt, latest string, mc ModelConfig, pending []pending
 				logf("[media] 取回 %d 份产物", len(arts))
 			}
 		}
-		fetchUnrequestedMedia(mc, result, cookieStr, sapisid, xsrfToken, proxyURL, authUser)
+		fetchUnrequestedMedia(mc, result, cookieStr, sapisid, xsrfToken, proxyURL, authUser)
+		// Remember this conversation so the purge loop can clean it later. The
+		// multi-turn path records its cid in conversation.go.
+		if cid := extractConversationID(string(raw)); cid != "" {
+			relayConvRemember(cid, cookieID)
+		}
 		// #19 自动删会话：出完结果把 gemini.google.com 上留下的这条会话删掉，避免
 		// 用户账号里堆一堆。只登录态能删（要 XSRF），异步 best-effort，不影响响应。
 		//
@@ -1167,7 +1172,10 @@ func streamGenerateOnce(prompt, latest string, mc ModelConfig, pending []pending
 		//
 		// 开了临时对话却被 49=40 废掉、或因视频/音乐没发临时对话时也删：用户要的是「不留会话」，
 		// 没开 auto_delete 也照删。这里在取回产物之后，删了不影响下载。
-		if (rtCfg().AutoDeleteConversation || temporaryChatEligible()) && !tempChatHolds && cookieStr != "" && xsrfToken != "" {
+		// multi_turn 与 auto_delete 互斥：删掉会话 = 断掉下一轮的续接，每轮都新建一条，
+		// 账号列表里就会堆出一串会话。开着多轮时一律不删，交给 purge 定时清。
+		if (rtCfg().AutoDeleteConversation && !rtCfg().MultiTurn || temporaryChatEligible()) &&
+			!tempChatHolds && cookieStr != "" && xsrfToken != "" {
 			if cid := extractConversationID(string(raw)); cid != "" {
 				go deleteConversation(cid, cookieStr, sapisid, xsrfToken, proxyURL, authUser)
 			}
