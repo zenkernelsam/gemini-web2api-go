@@ -263,6 +263,8 @@ func formatToolResult(name, raw string) string {
 	if i := strings.LastIndex(trimmed, "Output:"); i >= 0 {
 		out = strings.TrimSpace(trimmed[i+len("Output:"):])
 	}
+	out = truncateToolOutput(out)
+
 	if m := exitCodeRe.FindStringSubmatch(trimmed); m != nil {
 		if m[1] == "0" {
 			if out == "" {
@@ -273,6 +275,25 @@ func formatToolResult(name, raw string) string {
 		return fmt.Sprintf("[%s]: ❌ 命令失败（exit %s）。输出：\n%s", label, m[1], out)
 	}
 	return fmt.Sprintf("[%s]: %s", label, raw)
+}
+
+// truncateToolOutput 把超长工具输出压成「头 2/3 + 尾 1/3」，中间注明省略了多少字节。
+//
+// 对齐网页版的做法：历史仍由服务端多轮续接持有，这里只压「必须内联重发」的那一份。
+// 工具输出是可复现的（同一条命令再跑一次就有），不属于对话记录，所以只裁这一层，
+// user/assistant 正文一律不动。留尾是因为 CLI 的错误摘要通常出现在末尾。
+func truncateToolOutput(s string) string {
+	limit := rtCfg().MaxToolOutputBytes
+	if limit <= 0 || len(s) <= limit {
+		return s
+	}
+	headN := limit * 2 / 3
+	tailN := limit - headN
+	cut := len(s) - limit
+	head := strings.ToValidUTF8(s[:headN], "")
+	tail := strings.ToValidUTF8(s[len(s)-tailN:], "")
+	logf("[tool] 输出 %d 字节 → 内联 %d（省略 %d）", len(s), limit, cut)
+	return head + fmt.Sprintf("\n…[省略 %d 字节：需要细节请用 head/tail/grep 或更精确的命令重跑]\n", cut) + tail
 }
 
 const (

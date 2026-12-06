@@ -42,6 +42,10 @@ type Config struct {
 	GeminiBLAuto bool `json:"gemini_bl_auto"`
 	// 单次请求 prompt 的 UTF-8 字节上限，0 = 不限。
 	MaxPromptBytes int `json:"max_prompt_bytes"`
+	// 单条工具结果写进 prompt 的字节上限，0 = 不裁。默认 16384。
+	// 超了保留头 2/3 + 尾 1/3，中间注明省略多少字节。只裁这一层：工具输出可重跑复现，
+	// 本身不是对话记录；user/assistant 正文一律不动。
+	MaxToolOutputBytes int `json:"max_tool_output_bytes"`
 	// 是否走 Gemini 原生 conversation_id 服务端多轮。默认 false，见 conversation.go。
 	MultiTurn bool `json:"multi_turn"`
 	// 出完结果是否自动删掉 gemini.google.com 上留下的这条会话（#19，rpc GzXR5e）。
@@ -116,6 +120,7 @@ func defaultConfig() Config {
 		// 实测上游的墙在约 13 万 UTF-8 字节：129,950 字节中英文各 3/3 过，
 		// 135,990 字节各 1/3，141,920 字节各 1/3。取 128000 留一点余量。
 		MaxPromptBytes:         128000,
+	MaxToolOutputBytes:     16384,
 		MultiTurn:              false,
 		AutoDeleteConversation: false,
 		AnonFirst:              false,

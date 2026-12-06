@@ -1065,6 +1065,8 @@ const RT_GROUPS = [
         hint: '客户端没传 model 时用哪个' },
       { k: 'max_prompt_bytes', label: 'Prompt 字节上限', type: 'int', min: 0, max: 10000000,
         hint: '超了直接返回 400 context_length_exceeded。上游的墙实测在约 13 万 UTF-8 字节，按字节算跟语言无关（同字节数下中英文表现一致，而 token 数差 1.9 倍）。不拦的话上游从尾部静默截断，被吃掉的正是刚问的那句。0=不限' },
+      { k: 'max_tool_output_bytes', label: '工具结果上限（字节）', type: 'int', min: 0, max: 10000000,
+        hint: '单条工具结果写进 prompt 的字节上限：超了保留头 2/3 + 尾 1/3，中间注明省略多少字节。只裁工具输出（可重跑复现），对话正文不动。对齐网页版：历史留在服务端多轮续接，只压必须重发的那份。0=不裁，默认 16384' },
       { k: 'impersonate', label: 'TLS 指纹', type: 'text',
         hint: 'chrome_146 / chrome_144 / firefox_147 / safari_16_0 …' },
       { k: 'firefox_fingerprint', label: 'Firefox 指纹（实验）', type: 'bool',
