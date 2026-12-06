@@ -470,6 +470,7 @@ func streamGenerateConv(prompt string, mc ModelConfig, conv *convState,
 		cid, rid, rcid, tok26 := parseConvIDs(string(raw))
 		if cid != "" {
 			conv.cid = cid
+	relayConvRemember(cid, conv.accountID)
 		}
 		if rid != "" {
 			conv.rid = rid

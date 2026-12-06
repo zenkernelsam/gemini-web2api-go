@@ -51,6 +51,9 @@ type RuntimeConfig struct {
 	// 0 = 关掉检查（原样发出，由上游从尾部静默截断）。
 	MaxPromptBytes int `json:"max_prompt_bytes"`
 	MaxToolOutputBytes int `json:"max_tool_output_bytes"`
+	PurgeConversationsDays int `json:"purge_conversations_days"`
+	PurgeIntervalMin int `json:"purge_interval_min"`
+	PurgeDryRun bool `json:"purge_dry_run"`
 	// MultiTurn 开启后走 Gemini 原生 conversation_id 服务端多轮：按历史前缀识别续接，
 	// 命中就只发最新一句、历史留服务端，绕开单请求字节墙。匿名/登录都行，见 conversation.go。
 	// 默认 false（保持现有"每轮拼全量 prompt"行为）。实测多轮不放大上下文窗口，只让长
@@ -122,6 +125,9 @@ func initRuntimeConfig() {
 		GeminiBLAuto:       cfg.GeminiBLAuto,
 		MaxPromptBytes:     cfg.MaxPromptBytes,
 	MaxToolOutputBytes: cfg.MaxToolOutputBytes,
+	PurgeConversationsDays: cfg.PurgeConversationsDays,
+	PurgeIntervalMin: cfg.PurgeIntervalMin,
+	PurgeDryRun: cfg.PurgeDryRun,
 		MultiTurn:          cfg.MultiTurn,
 
 		AutoDeleteConversation: cfg.AutoDeleteConversation,
@@ -194,6 +200,8 @@ func validateRuntimeConfig(c RuntimeConfig) error {
 		{"proxy_cooldown_min", c.ProxyCooldownMin, 0, 10080},
 		{"max_prompt_bytes", c.MaxPromptBytes, 0, 10000000},
 		{"max_tool_output_bytes", c.MaxToolOutputBytes, 0, 10000000},
+		{"purge_conversations_days", c.PurgeConversationsDays, 0, 365},
+		{"purge_interval_min", c.PurgeIntervalMin, 0, 1440},
 		{"strict_model_cooldown_min", c.StrictModelCooldownMin, 0, 10080},
 		{"stream_keepalive_sec", c.StreamKeepaliveSec, 0, 300},
 		{"stream_idle_timeout_sec", c.StreamIdleTimeoutSec, 0, 600},

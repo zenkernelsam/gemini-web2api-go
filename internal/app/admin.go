@@ -788,3 +788,17 @@ func handleAdminLogs(w http.ResponseWriter, r *http.Request) {
 		"items": entries,
 	})
 }
+
+func handleAdminPurgeConversations(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "POST only"})
+		return
+	}
+	cfg := rtCfg()
+	dry := cfg.PurgeDryRun || r.URL.Query().Get("dry") == "1"
+	deleted, kept, failed := relayPurgeOnce(dry, cfg.PurgeConversationsDays)
+	writeJSON(w, 200, map[string]interface{}{
+		"deleted": deleted, "kept": kept, "failed": failed,
+		"dry_run": dry, "days": cfg.PurgeConversationsDays,
+	})
+}

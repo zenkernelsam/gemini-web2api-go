@@ -1143,6 +1143,9 @@ func streamGenerateOnce(prompt, latest string, mc ModelConfig, pending []pending
 				cid = extractConversationID(string(raw))
 			}
 			result.ConvCID, result.ConvRID = cid, rid
+	if cid != "" {
+		relayConvRemember(cid, cookieID)
+	}
 			arts, rcid, aerr := fetchMediaArtifacts(
 				mc.Tool, string(raw), cid, rid,
 				cookieStr, sapisid, xsrfToken, proxyURL, mime, authUser)

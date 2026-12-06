@@ -46,6 +46,13 @@ type Config struct {
 	// 超了保留头 2/3 + 尾 1/3，中间注明省略多少字节。只裁这一层：工具输出可重跑复现，
 	// 本身不是对话记录；user/assistant 正文一律不动。
 	MaxToolOutputBytes int `json:"max_tool_output_bytes"`
+	// PurgeConversationsDays deletes relay-created conversations idle for this many
+	// days (0 = off, default 3). Only cids we recorded are touched.
+	PurgeConversationsDays int `json:"purge_conversations_days"`
+	// PurgeIntervalMin is how often the purge loop runs (default 60).
+	PurgeIntervalMin int `json:"purge_interval_min"`
+	// PurgeDryRun only logs what would be deleted.
+	PurgeDryRun bool `json:"purge_dry_run"`
 	// 是否走 Gemini 原生 conversation_id 服务端多轮。默认 false，见 conversation.go。
 	MultiTurn bool `json:"multi_turn"`
 	// 出完结果是否自动删掉 gemini.google.com 上留下的这条会话（#19，rpc GzXR5e）。
@@ -121,6 +128,8 @@ func defaultConfig() Config {
 		// 135,990 字节各 1/3，141,920 字节各 1/3。取 128000 留一点余量。
 		MaxPromptBytes:         128000,
 	MaxToolOutputBytes:     16384,
+	PurgeConversationsDays: 3,
+	PurgeIntervalMin:       60,
 		MultiTurn:              false,
 		AutoDeleteConversation: false,
 		AnonFirst:              false,

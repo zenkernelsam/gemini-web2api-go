@@ -78,6 +78,7 @@ func Run() {
 
 	// boot DB and load proxy pool
 	getDB()
+	relayConvInit()
 	initRuntimeConfig() // 面板改过的运行时配置盖在启动配置之上
 	loadProxies()
 	seedProxiesFromConfig() // --proxy / 遗留静态代理并进代理池
@@ -153,6 +154,7 @@ func Run() {
 		mux.HandleFunc("/admin/api/cookies", requireAuth(handleAdminCookies))
 		mux.HandleFunc("/admin/api/cookies/", requireAuth(handleAdminCookieItem))
 		mux.HandleFunc("/admin/api/cookies/sync", requireAuth(handleAdminCookieSync))
+	mux.HandleFunc("/admin/api/purge-conversations", requireAuth(handleAdminPurgeConversations))
 		mux.HandleFunc("/admin/api/test", requireAuth(handleAdminTest))
 		mux.HandleFunc("/admin/api/video-quota", requireAuth(handleAdminVideoQuota))
 		mux.HandleFunc("/admin/api/logs", requireAuth(handleAdminLogs))
